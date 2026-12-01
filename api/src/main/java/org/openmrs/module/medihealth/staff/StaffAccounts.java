@@ -313,11 +313,13 @@ public class StaffAccounts {
 		if (base.length() < 3) {
 			base = "staff" + base;
 		}
-		String name = base;
-		for (int i = 2; Context.getUserService().getUserByUsername(name) != null; i++) {
-			name = base + i;
+		// hasDuplicateUsername also sees disabled (retired) accounts, getUserByUsername does not
+		User probe = new User();
+		probe.setUsername(base);
+		for (int i = 2; Context.getUserService().hasDuplicateUsername(probe); i++) {
+			probe.setUsername(base + i);
 		}
-		return name;
+		return probe.getUsername();
 	}
 	
 	/** 10 characters: upper, lower and digits (meets the security.password* rules), no look-alikes. */
