@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff accounts - MediHealth</title>
+<style>
+  :root { --teal:#00796b; --teal-dark:#005a4f; --bg:#f2f5f4; --line:#d6dedc; --red:#b42318; --amber:#a15c07; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"IBM Plex Sans",Arial,sans-serif; background:var(--bg); color:#161616; font-size:14px; }
+  header { background:var(--teal); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header a { color:#fff; margin-left:auto; text-decoration:none; font-size:13px; }
+  main { max-width:1100px; margin:0 auto; padding:20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:6px; padding:16px 18px; margin-bottom:18px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  label { display:block; font-size:12px; color:#525252; margin-bottom:4px; }
+  input, select { width:100%; padding:8px 10px; border:1px solid #8d8d8d; border-radius:4px; font-size:14px; background:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; align-items:end; }
+  button { background:var(--teal); color:#fff; border:0; border-radius:4px; padding:9px 14px; font-size:14px; cursor:pointer; }
+  button:hover { background:var(--teal-dark); }
+  button.ghost { background:#fff; color:var(--teal); border:1px solid var(--teal); padding:5px 10px; font-size:13px; }
+  button.danger { background:#fff; color:var(--red); border:1px solid var(--red); padding:5px 10px; font-size:13px; }
+  button:disabled { opacity:.5; cursor:default; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { font-size:12px; color:#525252; font-weight:600; background:#f7f9f8; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; }
+  .ok { background:#defbe6; color:#0e6027; } .off { background:#fde8e8; color:var(--red); } .warn { background:#fff4e0; color:var(--amber); }
+  .msg { padding:10px 12px; border-radius:4px; margin-bottom:14px; display:none; }
+  .msg.err { display:block; background:#fde8e8; color:var(--red); } .msg.ok { display:block; background:#defbe6; color:#0e6027; }
+  .slip { border:2px dashed var(--teal); border-radius:6px; padding:14px 16px; margin-top:14px; display:none; background:#f4fbfa; }
+  .slip code { font-size:18px; font-weight:600; letter-spacing:1px; }
+  .muted { color:#6f6f6f; font-size:12px; }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; }
+  @media print { header, section:not(.print), .noprint { display:none !important; } .slip { display:block !important; border:1px solid #000; } }
+</style>
+</head>
+<body>
+<header><h1>Staff accounts</h1><span id="who" class="muted" style="color:#d0ebe8"></span><a id="home" href="#">← MediHealth home</a></header>
+<main>
+  <div id="msg" class="msg"></div>
+
+  <section>
+    <div class="grid">
+      <div><label for="phc">PHC</label><select id="phc"></select></div>
+      <div class="muted" id="scopeNote"></div>
+    </div>
+  </section>
+
+  <section class="print">
+    <h2>Add a staff member</h2>
+    <div class="grid noprint">
+      <div><label for="givenName">First name</label><input id="givenName" autocomplete="off"></div>
+      <div><label for="familyName">Family name</label><input id="familyName" autocomplete="off"></div>
+      <div><label for="gender">Sex</label><select id="gender"><option value="">Choose</option><option value="F">Female</option><option value="M">Male</option></select></div>
+      <div><label for="phone">Phone (optional)</label><input id="phone" inputmode="tel" autocomplete="off"></div>
+      <div><label for="role">Job</label><select id="role"></select></div>
+      <div><button id="add">Create account</button></div>
+    </div>
+    <div id="slip" class="slip" data-mh="credential-slip">
+      <div><strong id="slipTitle">Login for</strong></div>
+      <p>Username: <code id="slipUser"></code><br>Temporary password: <code id="slipPw"></code></p>
+      <p class="muted">Give this to the staff member only. At the first login they must choose their own password
+        (at least 8 characters, with upper and lower case letters and a number). This password is not shown again.</p>
+      <button class="ghost noprint" id="printSlip">Print</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Staff at <span id="phcName"></span></h2>
+    <table id="staff"><thead><tr><th>Name</th><th>Username</th><th>Job</th><th>Phone</th><th>Status</th><th>Last login</th><th></th></tr></thead><tbody></tbody></table>
+    <p class="muted" id="staffEmpty" style="display:none">No individual staff accounts yet.</p>
+  </section>
+
+  <section id="sharedBox" style="display:none">
+    <h2>Shared logins at <span class="phcName2"></span></h2>
+    <p class="muted">The old logins used by several people (for example <em>odoona.opd</em>). Disable them once the
+      staff of this PHC have their own accounts. A disabled login can be enabled again.</p>
+    <table id="shared"><thead><tr><th>Username</th><th>Roles</th><th>Status</th><th>Last login</th><th></th></tr></thead><tbody></tbody></table>
+    <p style="margin-top:12px"><button class="danger" id="disableAllShared">Disable all shared logins at this PHC</button></p>
+  </section>
+</main>
+<script>
+(function () {
+  var ctx = location.pathname.split('/moduleResources')[0];
+  var api = ctx + '/ws/rest/v1/medihealth/staff';
+  document.getElementById('home').href = ctx + '/spa/home';
+  var $ = function (id) { return document.getElementById(id); };
+  var scope = null;
+
+  function show(text, ok) { var m = $('msg'); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); if (text) window.scrollTo(0, 0); }
+  function clearMsg() { $('msg').className = 'msg'; $('msg').textContent = ''; }
+  function call(method, url, body) {
+    return fetch(url, { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (r.status === 401) { location.href = ctx + '/spa/login'; throw new Error('Please log in'); }
+        if (!r.ok) throw new Error((j && j.error && j.error.message) || ('The server answered ' + r.status));
+        return j;
+      });
+    });
+  }
+  function when(ms) { return ms ? new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function short(role) { return (role || '').replace(/^Staff: /, ''); }
+  function phc() { return $('phc').value; }
+  function phcName() { var o = $('phc').selectedOptions[0]; return o ? o.textContent : ''; }
+
+  function status(u) {
+    if (u.disabled) return '<span class="pill off">Disabled</span>';
+    if (u.mustChangePassword) return '<span class="pill warn">Must change password</span>';
+    return '<span class="pill ok">Active</span>';
+  }
+  function load() {
+    $('phcName').textContent = phcName();
+    Array.prototype.forEach.call(document.querySelectorAll('.phcName2'), function (e) { e.textContent = phcName(); });
+    return call('GET', api + '?location=' + encodeURIComponent(phc())).then(function (d) {
+      var tb = $('staff').querySelector('tbody'); tb.innerHTML = '';
+      d.staff.sort(function (a, b) { return (a.name || '').localeCompare(b.name || ''); }).forEach(function (u) {
+        var tr = document.createElement('tr'); tr.setAttribute('data-username', u.username);
+        tr.innerHTML = '<td>' + esc(u.name) + '</td><td>' + esc(u.username) + '</td><td>' + esc(short(u.role)) + '</td><td>' + esc(u.phone || '—') +
+          '</td><td>' + status(u) + '</td><td>' + when(u.lastLogin) + '</td><td class="actions"></td>';
+        var act = tr.lastChild;
+        if (!u.disabled) act.appendChild(btn('Reset password', 'ghost', function () { reset(u); }));
+        act.appendChild(btn(u.disabled ? 'Enable' : 'Disable', u.disabled ? 'ghost' : 'danger', function () { toggle(u); }));
+        tb.appendChild(tr);
+      });
+      $('staffEmpty').style.display = d.staff.length ? 'none' : 'block';
+      var sb = $('shared').querySelector('tbody'); sb.innerHTML = '';
+      $('sharedBox').style.display = scope.canManageAll && d.shared.length ? 'block' : 'none';
+      d.shared.forEach(function (u) {
+        var tr = document.createElement('tr'); tr.setAttribute('data-username', u.username);
+        tr.innerHTML = '<td>' + esc(u.username) + '</td><td>' + esc(u.roles.join(', ')) + '</td><td>' + status(u) + '</td><td>' + when(u.lastLogin) + '</td><td class="actions"></td>';
+        tr.lastChild.appendChild(btn(u.disabled ? 'Enable' : 'Disable', u.disabled ? 'ghost' : 'danger', function () { toggle(u); }));
+        sb.appendChild(tr);
+      });
+      $('disableAllShared').onclick = function () {
+        var active = d.shared.filter(function (u) { return !u.disabled; });
+        if (!active.length) { show('All shared logins at ' + phcName() + ' are already disabled.', true); return; }
+        if (!confirm('Disable ' + active.length + ' shared login(s) at ' + phcName() + '?\n' + active.map(function (u) { return u.username; }).join(', '))) return;
+        Promise.all(active.map(function (u) { return call('POST', api + '/' + u.uuid + '/disable', { reason: 'Shared login replaced by individual staff accounts' }); }))
+          .then(function () { show(active.length + ' shared login(s) disabled at ' + phcName() + '.', true); return load(); })
+          .catch(function (e) { show(e.message); load(); });
+      };
+    }).catch(function (e) { show(e.message); });
+  }
+  function btn(text, cls, fn) { var b = document.createElement('button'); b.textContent = text; b.className = cls; b.onclick = fn; return b; }
+  function slip(title, username, pw) {
+    $('slipTitle').textContent = title; $('slipUser').textContent = username; $('slipPw').textContent = pw; $('slip').style.display = 'block';
+  }
+  function reset(u) {
+    if (!confirm('Give ' + u.name + ' (' + u.username + ') a new temporary password?')) return;
+    clearMsg();
+    call('POST', api + '/' + u.uuid + '/reset-password').then(function (r) {
+      slip('New temporary password for ' + u.name, u.username, r.temporaryPassword);
+      show('Password reset for ' + u.username + '. They must choose a new one at their next login.', true); return load();
+    }).catch(function (e) { show(e.message); });
+  }
+  function toggle(u) {
+    var verb = u.disabled ? 'enable' : 'disable';
+    if (!confirm((u.disabled ? 'Enable ' : 'Disable ') + u.username + '?')) return;
+    clearMsg();
+    call('POST', api + '/' + u.uuid + '/' + verb, { reason: 'Disabled from the staff accounts page' })
+      .then(function () { show(u.username + (u.disabled ? ' enabled.' : ' disabled. They can no longer log in.'), true); return load(); })
+      .catch(function (e) { show(e.message); });
+  }
+  $('add').onclick = function () {
+    clearMsg();
+    var body = { givenName: $('givenName').value, familyName: $('familyName').value, gender: $('gender').value, phone: $('phone').value,
+      role: $('role').value, location: phc() };
+    if (!body.givenName.trim() || !body.familyName.trim()) { show('First name and family name are required.'); return; }
+    if (!body.gender) { show('Choose the sex.'); return; }
+    $('add').disabled = true;
+    call('POST', api, body).then(function (r) {
+      slip('Login for ' + body.givenName + ' ' + body.familyName + ' (' + short(body.role) + ', ' + phcName() + ')', r.username, r.temporaryPassword);
+      show('Account created: ' + r.username, true);
+      ['givenName', 'familyName', 'phone'].forEach(function (id) { $(id).value = ''; }); $('gender').value = '';
+      return load();
+    }).catch(function (e) { show(e.message); }).then(function () { $('add').disabled = false; });
+  };
+  $('printSlip').onclick = function () { window.print(); };
+  $('phc').onchange = function () { $('slip').style.display = 'none'; clearMsg(); load(); };
+
+  call('GET', ctx + '/ws/rest/v1/session?v=custom:(authenticated,user:(display))').then(function (s) {
+    if (!s || !s.authenticated) { location.href = ctx + '/spa/login'; return; }
+    $('who').textContent = s.user ? s.user.display : '';
+    return call('GET', api + '/scope').then(function (sc) {
+      scope = sc;
+      if (!sc.phcs.length) { show('You do not manage staff accounts. Ask the Officer-in-Charge or a MediHealth administrator.'); document.querySelectorAll('section').forEach(function (s) { s.style.display = 'none'; }); return; }
+      $('phc').innerHTML = sc.phcs.map(function (p) { return '<option value="' + esc(p.uuid) + '">' + esc(p.name) + '</option>'; }).join('');
+      $('role').innerHTML = sc.roles.map(function (r) { return '<option value="' + esc(r) + '">' + esc(short(r)) + '</option>'; }).join('');
+      $('scopeNote').textContent = sc.canManageAll ? 'You can manage staff at every PHC.' : 'You can manage staff at your PHC.';
+      return load();
+    });
+  }).catch(function (e) { show(e.message); });
+})();
+</script>
+</body>
+</html>
