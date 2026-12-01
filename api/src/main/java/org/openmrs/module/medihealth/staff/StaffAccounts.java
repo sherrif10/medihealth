@@ -207,7 +207,7 @@ public class StaffAccounts {
 	/** New temporary password; the user must change it at next login. Unlocks a locked account. */
 	public static String resetPassword(String userUuid) {
 		final User user = manageable(userUuid, false);
-		return withProxy(() -> {
+		return withProxyFor(user, () -> {
 			String password = temporaryPassword();
 			UserService us = Context.getUserService();
 			us.changePassword(user, password);
@@ -223,13 +223,13 @@ public class StaffAccounts {
 		if (user.equals(Context.getAuthenticatedUser())) {
 			throw new IllegalArgumentException("You cannot disable your own account");
 		}
-		return withProxy(() -> Context.getUserService().retireUser(user,
+		return withProxyFor(user, () -> Context.getUserService().retireUser(user,
 		    StringUtils.defaultIfBlank(reason, "Disabled by " + Context.getAuthenticatedUser().getUsername())));
 	}
 	
 	public static User enable(String userUuid) {
 		final User user = manageable(userUuid, true);
-		return withProxy(() -> Context.getUserService().unretireUser(user));
+		return withProxyFor(user, () -> Context.getUserService().unretireUser(user));
 	}
 	
 	// ------------------------------------------------------------------ helpers
@@ -438,6 +438,26 @@ public class StaffAccounts {
 		}
 		finally {
 			removeProxy(p);
+		}
+	}
+	
+	/**
+	 * Saving a user makes core check that the current user holds every privilege of the user's
+	 * roles ("You must have the following privileges in order to assign them"); an OIC resetting a
+	 * Records Officer's password does not hold the registration privileges. The checks in
+	 * {@link #manageable(String, boolean)} have already passed, so lend them for this operation.
+	 */
+	static <T> T withProxyFor(User user, Work<T> work) {
+		List<String> extra = new ArrayList<String>();
+		for (Role r : user.getRoles()) {
+			extra.addAll(rolePrivileges(r));
+		}
+		addProxy(extra);
+		try {
+			return withProxy(work);
+		}
+		finally {
+			removeProxy(extra);
 		}
 	}
 	
