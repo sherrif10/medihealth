@@ -131,10 +131,13 @@ public class ForcePasswordChangeFilter implements Filter {
 	}
 	
 	static void clearFlag() {
-		User u = Context.getAuthenticatedUser();
+		Integer id = Context.getAuthenticatedUser().getUserId();
 		Context.addProxyPrivilege("Edit Users");
 		Context.addProxyPrivilege("Get Users");
 		try {
+			// the password change has just loaded this user into the Hibernate session: use that copy,
+			// not the one kept in the HTTP session (saving both gives NonUniqueObjectException)
+			User u = Context.getUserService().getUser(id);
 			Context.getUserService().removeUserProperty(u, StaffAccounts.FORCE_PASSWORD);
 			Context.refreshAuthenticatedUser();
 		}
