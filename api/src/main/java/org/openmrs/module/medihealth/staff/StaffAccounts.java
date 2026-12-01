@@ -308,7 +308,7 @@ public class StaffAccounts {
 	}
 	
 	static String freeUsername(String given, String family) {
-		String base = (given + "." + family).toLowerCase().replaceAll("[^a-z.]", "");
+		String base = (given + "." + family).toLowerCase().replaceAll("[^a-z0-9.]", "");
 		base = StringUtils.strip(base, ".");
 		if (base.length() < 3) {
 			base = "staff" + base;
