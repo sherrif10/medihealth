@@ -11,6 +11,7 @@ package org.openmrs.module.medihealth.order;
 
 import java.util.Date;
 
+import org.openmrs.Order;
 import org.openmrs.TestOrder;
 import org.openmrs.User;
 import org.openmrs.annotation.Handler;
@@ -35,11 +36,19 @@ public class OrderLabTestsSaveHandler implements SaveHandler<TestOrder> {
 	
 	@Override
 	public void handle(TestOrder order, User creator, Date dateCreated, String other) {
-		if (order.getOrderId() != null || !PrescribeDrugsSaveHandler.needsPrescriber(order.getAction())) {
+		if (order.getOrderId() != null || !needsOrderer(order.getAction())) {
 			return;
 		}
 		if (!Context.hasPrivilege(ORDER_LAB_TESTS)) {
 			throw new APIAuthenticationException("Privileges required: " + ORDER_LAB_TESTS);
 		}
+	}
+	
+	/**
+	 * NEW / REVISE / RENEW start or change a test; DISCONTINUE (the lab closing it) does not.
+	 * Self-contained on purpose.
+	 */
+	static boolean needsOrderer(Order.Action action) {
+		return action == null || action == Order.Action.NEW || action == Order.Action.REVISE || action == Order.Action.RENEW;
 	}
 }
