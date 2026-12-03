@@ -20,6 +20,12 @@
 		<class>org.openmrs.module.medihealth.immunization.ImmunizationHistoryAdvice</class>
 	</advice>
 	
+	<!-- Drug orders (NEW/REVISE/RENEW) need this as well as Add Orders: see PrescribeDrugsSaveHandler -->
+	<privilege>
+		<name>Prescribe Drugs</name>
+		<description>MediHealth: may start, change or renew a drug order (nurses, clinicians). Lab staff have Add Orders for tests only.</description>
+	</privilege>
+	
 	<require_modules>
 		<require_module version="1.28.0">org.openmrs.module.reporting</require_module>
 	</require_modules>
