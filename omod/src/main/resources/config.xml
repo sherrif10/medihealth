@@ -26,6 +26,12 @@
 		<description>MediHealth: may start, change or renew a drug order (nurses, clinicians). Lab staff have Add Orders for tests only.</description>
 	</privilege>
 	
+	<!-- Test orders (NEW/REVISE/RENEW) need this as well as Add Orders: see OrderLabTestsSaveHandler -->
+	<privilege>
+		<name>Order Lab Tests</name>
+		<description>MediHealth: may order a laboratory test (nurses, clinicians). Lab staff have Add Orders only to close tests when results are saved.</description>
+	</privilege>
+	
 	<!-- Staff accounts (StaffAccounts / StaffAccountsRestController / staff.html) -->
 	<privilege>
 		<name>Manage Staff Accounts</name>
