@@ -26,6 +26,31 @@
 		<description>MediHealth: may start, change or renew a drug order (nurses, clinicians). Lab staff have Add Orders for tests only.</description>
 	</privilege>
 	
+	<!-- Staff accounts (StaffAccounts / StaffAccountsRestController / staff.html) -->
+	<privilege>
+		<name>Manage Staff Accounts</name>
+		<description>MediHealth: create staff accounts, reset their passwords and disable them, for the manager's own PHC and the five job roles (Officer-in-Charge)</description>
+	</privilege>
+	<privilege>
+		<name>Manage All Staff Accounts</name>
+		<description>MediHealth: manage staff accounts at every PHC, including Officer-in-Charge accounts and the old shared logins (central admins)</description>
+	</privilege>
+	
+	<!-- A user with forcePassword=true must change the password first -->
+	<filter>
+		<filter-name>medihealthForcePasswordChange</filter-name>
+		<filter-class>org.openmrs.module.medihealth.web.filter.ForcePasswordChangeFilter</filter-class>
+	</filter>
+	<filter-mapping>
+		<filter-name>medihealthForcePasswordChange</filter-name>
+		<url-pattern>/*</url-pattern>
+	</filter-mapping>
+	
+	<aware_of_modules>
+		<aware_of_module>org.openmrs.module.datafilter</aware_of_module>
+		<aware_of_module>org.openmrs.module.webservices.rest</aware_of_module>
+	</aware_of_modules>
+	
 	<require_modules>
 		<require_module version="1.28.0">org.openmrs.module.reporting</require_module>
 	</require_modules>
