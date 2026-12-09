@@ -31,7 +31,17 @@
 		<name>Order Lab Tests</name>
 		<description>MediHealth: may order a laboratory test (nurses, clinicians). Lab staff have Add Orders only to close tests when results are saved.</description>
 	</privilege>
-	
+	<!-- ... or this one, for a patient on a walk-in lab visit only (Laboratory > Add walk-in to queue) -->
+	<privilege>
+		<name>Order Walk-In Lab Tests</name>
+		<description>MediHealth: may order laboratory tests for walk-in patients only (a "Walk-In Lab Visit"), not for clinic patients (laboratory staff)</description>
+	</privilege>
+	<globalProperty>
+		<property>medihealth.walkInLab.visitTypes</property>
+		<defaultValue>d4db6f53-43d1-4716-b3da-8ba11bb34da5</defaultValue>
+		<description>Comma-separated uuids of the visit types that count as walk-in lab visits: laboratory staff with "Order Walk-In Lab Tests" may order tests in these visits only. Default: "Walk-In Lab Visit".</description>
+	</globalProperty>
+
 	<!-- Staff accounts (StaffAccounts / StaffAccountsRestController / staff.html) -->
 	<privilege>
 		<name>Manage Staff Accounts</name>
