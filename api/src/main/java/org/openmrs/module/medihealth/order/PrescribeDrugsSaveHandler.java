@@ -33,13 +33,18 @@ public class PrescribeDrugsSaveHandler implements SaveHandler<DrugOrder> {
 	
 	public static final String PRESCRIBE_DRUGS = "Prescribe Drugs";
 	
+	public static final String MESSAGE_NOT_ALLOWED = "medihealth.prescribeDrugs.notAllowed";
+	
+	static final String DEFAULT_NOT_ALLOWED = "Only clinicians and nurses can prescribe medicines.";
+	
 	@Override
 	public void handle(DrugOrder order, User creator, Date dateCreated, String other) {
 		if (order.getOrderId() != null || !needsPrescriber(order.getAction())) {
 			return;
 		}
 		if (!Context.hasPrivilege(PRESCRIBE_DRUGS)) {
-			throw new APIAuthenticationException("Privileges required: " + PRESCRIBE_DRUGS);
+			throw new APIAuthenticationException(Context.getMessageSourceService().getMessage(MESSAGE_NOT_ALLOWED, null,
+			    DEFAULT_NOT_ALLOWED, Context.getLocale()));
 		}
 	}
 	
