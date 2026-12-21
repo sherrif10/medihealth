@@ -36,4 +36,59 @@
                                  referencedColumnNames="user_id" />
     </changeSet> -->
  
+	<!-- MediHealth 2026-12-08: duplicate patient check -->
+	<changeSet id="medihealth-2026-12-08-duplicate-review-attribute" author="medihealth">
+		<preConditions onFail="MARK_RAN">
+			<sqlCheck expectedResult="0">SELECT COUNT(*) FROM person_attribute_type WHERE uuid = 'd4f1c2b3-8e6a-4b7d-9c05-1a2b3c4d5e61'</sqlCheck>
+		</preConditions>
+		<comment>"Duplicate review": who confirmed a new patient is not a duplicate of the patients shown, and why</comment>
+		<insert tableName="person_attribute_type">
+			<column name="name" value="Duplicate review"/>
+			<column name="description" value="MediHealth: set when a user reviewed possible duplicate patients at registration and confirmed this is a different person (who, when, which patients, why)."/>
+			<column name="format" value="java.lang.String"/>
+			<column name="searchable" valueBoolean="false"/>
+			<column name="creator" valueNumeric="1"/>
+			<column name="date_created" valueDate="2026-12-08T00:00:00"/>
+			<column name="retired" valueBoolean="false"/>
+			<column name="sort_weight" valueNumeric="99"/>
+			<column name="uuid" value="d4f1c2b3-8e6a-4b7d-9c05-1a2b3c4d5e61"/>
+		</insert>
+	</changeSet>
+	<changeSet id="medihealth-2026-12-08-nin-identifier" author="medihealth">
+		<preConditions onFail="MARK_RAN">
+			<sqlCheck expectedResult="0">SELECT COUNT(*) FROM patient_identifier_type WHERE uuid = 'e7a3b5c1-2d4f-4a6b-8c9d-0e1f2a3b4c71' OR name = 'National Identification Number (NIN)'</sqlCheck>
+		</preConditions>
+		<comment>Optional NIN: unique per person, the identifier that reliably tells two patients apart</comment>
+		<insert tableName="patient_identifier_type">
+			<column name="name" value="National Identification Number (NIN)"/>
+			<column name="description" value="Nigerian National Identification Number (NIMC), 11 digits. Optional; unique, so it confirms or rules out a duplicate."/>
+			<column name="format" value="^\d{11}$"/>
+			<column name="format_description" value="11 digits"/>
+			<column name="check_digit" valueBoolean="false"/>
+			<column name="required" valueBoolean="false"/>
+			<column name="uniqueness_behavior" value="UNIQUE"/>
+			<column name="creator" valueNumeric="1"/>
+			<column name="date_created" valueDate="2026-12-08T00:00:00"/>
+			<column name="retired" valueBoolean="false"/>
+			<column name="uuid" value="e7a3b5c1-2d4f-4a6b-8c9d-0e1f2a3b4c71"/>
+		</insert>
+	</changeSet>
+	<changeSet id="medihealth-2026-12-08-duplicate-review-log" author="medihealth">
+		<preConditions onFail="MARK_RAN">
+			<not><tableExists tableName="medihealth_duplicate_review"/></not>
+		</preConditions>
+		<comment>Full notes of "not a duplicate" reviews at registration (the person attribute holds only 50 characters)</comment>
+		<createTable tableName="medihealth_duplicate_review">
+			<column name="id" type="int" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+			<column name="patient_uuid" type="char(38)"><constraints nullable="false"/></column>
+			<column name="note" type="varchar(2000)"><constraints nullable="false"/></column>
+			<column name="reviewed_by" type="int"/>
+			<column name="date_reviewed" type="datetime"><constraints nullable="false"/></column>
+			<column name="uuid" type="char(38)"><constraints nullable="false" unique="true"/></column>
+		</createTable>
+		<createIndex tableName="medihealth_duplicate_review" indexName="medihealth_duplicate_review_patient">
+			<column name="patient_uuid"/>
+		</createIndex>
+	</changeSet>
+
 </databaseChangeLog>
